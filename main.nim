@@ -307,7 +307,10 @@ proc drawGlider(model: Svg3dModel, mats: seq[Material], gliderShader: Shader, su
 
 proc main() =
   setConfigFlags(flags(Msaa4xHint))
-  initWindow(1280, 720, "Beacon of the Valley - 1.44MB Floppy Edition")
+  initWindow(1280, 720, "Beacon of the Valley")
+  if not isWindowReady():
+    clearWindowState(flags(Msaa4xHint))
+    initWindow(1280, 720, "Beacon of the Valley")
   defer: closeWindow()
   initAudioDevice()
   defer: closeAudioDevice()
