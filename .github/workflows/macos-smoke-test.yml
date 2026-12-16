@@ -4,31 +4,31 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'dist/beacon_valley_macos_arm64.tar.xz'
+      - 'dist/beacon_valley_macos_amd64.tar.xz'
       - '.github/workflows/macos-smoke-test.yml'
 
 jobs:
   smoke-test:
-    runs-on: macos-latest # Real Apple Silicon (arm64) runner with GUI session
+    runs-on: macos-15-intel # Real Apple Silicon (amd64) runner with GUI session
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract and sign macOS arm64 binary
+      - name: Extract and sign macOS amd64 binary
         run: |
           mkdir -p test_run
-          tar -xf dist/beacon_valley_macos_arm64.tar.xz -C test_run
+          tar -xf dist/beacon_valley_macos_amd64.tar.xz -C test_run
           cd test_run
-          chmod +x beacon_macos_arm64
+          chmod +x beacon_macos_amd64
           xattr -cr .
-          codesign -s - beacon_macos_arm64
+          codesign -s - beacon_macos_amd64
 
       - name: Launch app and capture screenshot
         run: |
           cd test_run
           # Start the game in the background and capture stdout/stderr
-          ./beacon_macos_arm64 > app.log 2>&1 &
+          ./beacon_macos_amd64 > app.log 2>&1 &
           APP_PID=$!
 
           # Wait 4 seconds for Raylib/GLFW to open the window and render frames
@@ -36,7 +36,7 @@ jobs:
 
           # Verify the process didn't crash immediately
           if ! kill -0 $APP_PID 2>/dev/null; then
-            echo "ERROR: beacon_macos_arm64 exited early!"
+            echo "ERROR: beacon_macos_amd64 exited early!"
             cat app.log
             exit 1
           fi
