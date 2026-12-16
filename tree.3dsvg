@@ -1,0 +1,5 @@
+# Giant Alpine Pine Tree (.3dsvg - ~18m tall!)
+cylinder  0 0.0 0    0.75 4.8   8   3
+cone      0 3.6 0    4.40 6.8   9   5
+cone      0 7.2 0    3.50 6.0   9   5
+cone      0 10.4 0   2.40 4.8   9   5

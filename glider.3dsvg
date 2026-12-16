@@ -1,0 +1,30 @@
+# CAD Glider v2 (.3dsvg) - +Z nose, +Y up. Colours: 1 slate, 2 canvas, 3 cedar, 4 crimson
+# ---- fuselage ----
+box 0 -0.02 0.08 0.25 0.2 1.01 3
+wedge 0 -0.02 0.78 0.23 0.2 0.39 3 3
+box 0 -0.08 1.01 0.16 0.09 0.41 4
+box 0 -0.08 1.26 0.02 0.02 0.27 1
+# ---- canopy (slate = tinted glass) ----
+material 1
+wedge 0 0.14 -0.16 0.17 0.12 0.23 2 1
+box 0 0.14 0.08 0.17 0.12 0.23 1
+wedge 0 0.12 0.41 0.17 0.16 0.43 3 1
+material 0
+# ---- tail boom, fin, stabiliser ----
+wedge 0 -0.02 -0.7 0.17 0.2 0.62 2 3
+box 0 -0.05 -1.07 0.08 0.06 1.19 3
+wedge 0 0.23 -1.4 0.05 0.48 0.51 3 4
+mirror_x wing 0 0.13 -1.51 0.31 0.3 0.23 0.03 0.03 -0.03 0 2
+mirror_x wing 0.31 0.13 -1.54 0.31 0.23 0.16 0.03 0.02 -0.04 0.02 4
+# ---- main wing: 3 tapered/swept panels, straight trailing edge, dihedral ----
+mirror_x wing 0 0.04 0.05 0.94 0.75 0.56 0.08 0.06 -0.09 0.02 2
+mirror_x wing 0.94 0.06 -0.04 0.86 0.56 0.39 0.06 0.04 -0.09 0.03 2
+mirror_x wing 1.8 0.09 -0.13 0.43 0.39 0.17 0.04 0.03 -0.11 0.02 4
+# ---- winglets + tip skids ----
+mirror_x wedge 2.21 0.23 -0.31 0.03 0.25 0.19 3 4
+mirror_x box 2.18 0.06 -0.31 0.04 0.04 0.16 1
+# ---- landing gear ----
+box 0 -0.14 0.12 0.04 0.04 0.86 3
+box 0 -0.18 0.04 0.05 0.07 0.16 1
+box 0 -0.15 0.78 0.03 0.04 0.16 3
+box 0 -0.08 -1.6 0.03 0.04 0.12 3
