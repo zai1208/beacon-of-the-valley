@@ -1,0 +1,61 @@
+name: macOS GUI Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dist/beacon_valley_macos_arm64.tar.xz'
+      - '.github/workflows/macos-smoke-test.yml'
+
+jobs:
+  smoke-test:
+    runs-on: macos-14 # Real Apple Silicon (arm64) runner with GUI session
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract and sign macOS arm64 binary
+        run: |
+          mkdir -p test_run
+          tar -xf dist/beacon_valley_macos_arm64.tar.xz -C test_run
+          cd test_run
+          chmod +x beacon_macos_arm64
+          xattr -cr .
+          codesign -s - beacon_macos_arm64
+
+      - name: Launch app and capture screenshot
+        run: |
+          cd test_run
+          # Start the game in the background and capture stdout/stderr
+          ./beacon_macos_arm64 > app.log 2>&1 &
+          APP_PID=$!
+
+          # Wait 4 seconds for Raylib/GLFW to open the window and render frames
+          sleep 4
+
+          # Verify the process didn't crash immediately
+          if ! kill -0 $APP_PID 2>/dev/null; then
+            echo "ERROR: beacon_macos_arm64 exited early!"
+            cat app.log
+            exit 1
+          fi
+
+          # Capture the full macOS desktop (including your Raylib window)
+          screencapture -x ../screenshot.png
+
+          # Cleanly stop the app
+          kill -TERM $APP_PID || true
+          wait $APP_PID || true
+
+          echo "=== Runtime Log ==="
+          cat app.log
+
+      - name: Upload screenshot and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-smoke-test-results
+          path: |
+            screenshot.png
+            test_run/app.log
