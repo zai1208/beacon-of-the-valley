@@ -1,5 +1,5 @@
 proc cCalloc(nmemb, size: csize_t): pointer {.importc: "calloc", header: "<stdlib.h>".}
-import raylib, rlgl, svg3d, std/[math, random, strformat]
+import raylib, rlgl, svg3d, std/[math, os, random, strformat]
 
 const
   NumBeacons = 12
@@ -306,11 +306,9 @@ proc drawGlider(model: Svg3dModel, mats: seq[Material], gliderShader: Shader, su
     if pass == 1: endBlendMode()
 
 proc main() =
-  setConfigFlags(flags(Msaa4xHint))
+  if getEnv("CI") == "":
+    setConfigFlags(flags(Msaa4xHint))
   initWindow(1280, 720, "Beacon of the Valley")
-  if not isWindowReady():
-    clearWindowState(flags(Msaa4xHint))
-    initWindow(1280, 720, "Beacon of the Valley")
   defer: closeWindow()
   initAudioDevice()
   defer: closeAudioDevice()
