@@ -191,16 +191,13 @@ for ARCH in arm64 amd64; do
     --nimcache:"${BUILD_DIR}/cache_macos_${ARCH}" \
     "${SRC}"
 
-  ld64.lld -Z -arch "${LLD_ARCH}" -platform_version macos 12.0.0 15.0.0 \
+  ld64.lld -Z -ObjC -arch "${LLD_ARCH}" -platform_version macos 12.0.0 15.0.0 \
     -dead_strip \
     -L"${STUB_DIR}" -F"${STUB_DIR}" \
     -o "${OUT_BIN}" \
     "${BUILD_DIR}/cache_macos_${ARCH}"/*.o \
     "${MAC_LIB}" \
     -L"${LIBSYS_DIR}" -lSystem -lobjc \
-    -needed_framework CoreFoundation -framework CoreGraphics -framework Cocoa -needed_framework Foundation \
-    -framework IOKit -framework CoreVideo -framework CoreAudio \
-    -framework AudioToolbox -framework OpenGL \
     -needed_framework CoreFoundation \
     -needed_framework CoreGraphics \
     -needed_framework Cocoa -needed_framework AppKit \
