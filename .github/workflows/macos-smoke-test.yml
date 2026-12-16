@@ -9,7 +9,7 @@ on:
 
 jobs:
   smoke-test:
-    runs-on: macos-15-latest # Real Apple Silicon (arm64) runner with GUI session
+    runs-on: macos-15-intel # Real Apple Silicon (arm64) runner with GUI session
 
     steps:
       - name: Checkout repository
