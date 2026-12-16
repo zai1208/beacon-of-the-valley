@@ -12,3 +12,4 @@ main
 # Ignore all dist archives EXCEPT the macOS arm64 tarball for CI smoke testing
 dist/*
 !dist/beacon_valley_macos_arm64.tar.xz
+!dist/beacon_valley_macos_amd64.tar.xz
