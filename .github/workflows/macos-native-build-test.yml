@@ -34,6 +34,53 @@ jobs:
         run: |
           nimble install -y naylib@26.08.0
 
+      - name: Test native OpenGL context
+        run: |
+          cat > /tmp/gltest.m <<'EOF'
+          #import <Cocoa/Cocoa.h>
+          #import <OpenGL/OpenGL.h>
+          #import <OpenGL/gl.h>
+
+          int main(void) {
+              @autoreleasepool {
+                  NSOpenGLPixelFormatAttribute attrs[] = {
+                      NSOpenGLPFAOpenGLProfile,
+                      NSOpenGLProfileVersionLegacy,
+                      NSOpenGLPFAColorSize, 24,
+                      NSOpenGLPFADepthSize, 16,
+                      NSOpenGLPFADoubleBuffer,
+                      0
+                  };
+
+                  NSOpenGLPixelFormat *format =
+                      [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
+
+                  if (!format) {
+                      puts("FAILED: No suitable NSOpenGLPixelFormat");
+                      return 1;
+                  }
+
+                  puts("SUCCESS: NSOpenGLPixelFormat available");
+
+                  NSOpenGLContext *context =
+                      [[NSOpenGLContext alloc] initWithFormat:format
+                                               shareContext:nil];
+
+                  if (!context) {
+                      puts("FAILED: Cannot create NSOpenGLContext");
+                      return 2;
+                  }
+
+                  puts("SUCCESS: NSOpenGLContext created");
+              }
+          }
+          EOF
+
+          clang -framework Cocoa -framework OpenGL \
+            /tmp/gltest.m -o /tmp/gltest
+
+          /tmp/gltest
+
       - name: Build Beacon Valley
         run: |
           mkdir -p build dist
