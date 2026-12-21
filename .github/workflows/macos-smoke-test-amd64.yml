@@ -23,6 +23,14 @@ jobs:
           chmod +x beacon_macos_amd64
           xattr -cr .
           codesign -s - beacon_macos_amd64
+          
+      - name: Inspect graphical environment
+        run: |
+          echo "DISPLAY=$DISPLAY"
+          echo "USER=$USER"
+          sw_vers
+          system_profiler SPDisplaysDataType || true
+          launchctl list | head
 
       - name: Launch app and capture screenshot
         run: |
