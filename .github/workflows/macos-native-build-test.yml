@@ -55,6 +55,17 @@ jobs:
       - name: Sign executable
         run: |
           codesign --force --sign - dist/beacon_macos_arm64
+          
+      - name: Inspect OpenGL environment
+        run: |
+          echo "=== Graphics ==="
+          system_profiler SPDisplaysDataType
+
+          echo "=== OpenGL frameworks ==="
+          ls -ld /System/Library/Frameworks/OpenGL.framework
+
+          echo "=== Window server ==="
+          launchctl list | grep -Ei 'window|display|finder' || true
 
       - name: Launch and capture diagnostics
         run: |
