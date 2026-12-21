@@ -18,18 +18,18 @@ jobs:
       - name: Extract and sign macOS amd64 binary
         run: |
           mkdir -p test_run
-          tar -xf dist/beacon_valley_macos_amd64.tar.xz -C test_run
+          tar -xf dist/beacon_valley_macos_arm64.tar.xz -C test_run
           cd test_run
-          chmod +x beacon_macos_amd64
+          chmod +x beacon_macos_arm64
           xattr -cr .
-          codesign -s - beacon_macos_amd64
+          codesign -s - beacon_macos_arm64
 
       - name: Launch app and capture screenshot
         run: |
           cd test_run
           # Start the game in the background and capture stdout/stderr
           export LIBGL_ALWAYS_SOFTWARE=1
-          ./beacon_macos_amd64 > app.log 2>&1 &
+          ./beacon_macos_arm64 > app.log 2>&1 &
           APP_PID=$!
 
           # Wait 4 seconds for Raylib/GLFW to open the window and render frames
@@ -37,7 +37,7 @@ jobs:
 
           # Verify the process didn't crash immediately
           if ! kill -0 $APP_PID 2>/dev/null; then
-            echo "ERROR: beacon_macos_amd64 exited early!"
+            echo "ERROR: beacon_macos_arm64 exited early!"
             cat app.log
             exit 1
           fi
