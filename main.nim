@@ -306,8 +306,7 @@ proc drawGlider(model: Svg3dModel, mats: seq[Material], gliderShader: Shader, su
     if pass == 1: endBlendMode()
 
 proc main() =
-  if getEnv("CI") == "":
-    setConfigFlags(flags(Msaa4xHint))
+  setConfigFlags(flags(Msaa4xHint))
   initWindow(1280, 720, "Beacon of the Valley")
   defer: closeWindow()
   initAudioDevice()
