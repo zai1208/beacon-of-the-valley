@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'dist/beacon_valley_macos_amd64.tar.xz'
+      - 'dist/beacon_valley_macos_arm64.tar.xz'
       - '.github/workflows/macos-smoke-test.yml'
 
 jobs:
   smoke-test:
-    runs-on: macos-15-intel # Real Apple Silicon (amd64) runner with GUI session
+    runs-on: macos-latest # Real Apple Silicon (amd64) runner with GUI session
 
     steps:
       - name: Checkout repository
@@ -28,6 +28,7 @@ jobs:
         run: |
           cd test_run
           # Start the game in the background and capture stdout/stderr
+          export LIBGL_ALWAYS_SOFTWARE=1
           ./beacon_macos_amd64 > app.log 2>&1 &
           APP_PID=$!
 
