@@ -71,7 +71,18 @@ jobs:
                       return 2;
                   }
 
-                  puts("SUCCESS: NSOpenGLContext created");
+                puts("SUCCESS: NSOpenGLContext created");
+
+                [context makeCurrentContext];
+
+                const GLubyte *version = glGetString(GL_VERSION);
+
+                if (version) {
+                    printf("OpenGL version: %s\n", version);
+                } else {
+                    puts("FAILED: Could not retrieve OpenGL version");
+                    return 3;
+                }
               }
           }
           EOF
