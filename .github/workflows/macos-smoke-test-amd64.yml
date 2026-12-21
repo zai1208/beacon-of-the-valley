@@ -18,7 +18,7 @@ jobs:
       - name: Extract and sign macOS amd64 binary
         run: |
           mkdir -p test_run
-          tar -xf dist/beacon_valley_macos_amd4.tar.xz -C test_run
+          tar -xf dist/beacon_valley_macos_amd64.tar.xz -C test_run
           cd test_run
           chmod +x beacon_macos_amd64
           xattr -cr .
