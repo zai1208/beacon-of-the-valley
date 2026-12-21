@@ -24,71 +24,43 @@ jobs:
           clang --version
           xcodebuild -version
 
-          test "$(uname -m)" = "arm64"
-
-      - name: Install dependencies
+      - name: Install Nim
         run: |
           brew install nim
-
           nim --version
           nimble --version
 
+      - name: Install naylib
+        run: |
           nimble install -y naylib@26.08.0
 
-      - name: Build native raylib
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          NAYLIB_ROOT="$(nimble path naylib | tail -n 1)"
-          RAYLIB_DIR="${NAYLIB_ROOT}/raylib"
-
-          echo "raylib source: ${RAYLIB_DIR}"
-
-          test -f "${RAYLIB_DIR}/rcore.c"
-          mkdir -p build/raylib
-
-          for f in rcore rshapes rtextures rtext rmodels raudio rglfw; do
-            echo "Compiling ${f}.c"
-
-            clang -O2 \
-              -DPLATFORM_DESKTOP \
-              -D_GLFW_COCOA \
-              -I"${RAYLIB_DIR}" \
-              -I"${RAYLIB_DIR}/external/glfw/include" \
-              -c "${RAYLIB_DIR}/${f}.c" \
-              -o "build/raylib/${f}.o"
-          done
-
-          ar rcs build/libraylib_native.a build/raylib/*.o
-
-      - name: Build Beacon Valley natively
+      - name: Build Beacon Valley
         run: |
           mkdir -p build dist
 
           nim c \
             -d:release \
             -d:danger \
-            -d:useExternalRaylib \
             --opt:size \
             --os:macosx \
             --cpu:arm64 \
-            --cc:clang \
-            --passC:-Wno-implicit-function-declaration \
-            --passL:"${PWD}/build/libraylib_native.a -framework Cocoa -framework IOKit -framework CoreVideo -framework OpenGL -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit" \
+            --passC:"-ffunction-sections -fdata-sections" \
             --nimcache:build/cache_native \
-            -o:dist/beacon_macos_native \
+            -o:dist/beacon_macos_arm64 \
             main.nim
 
-          chmod +x dist/beacon_macos_native
-          codesign --force --sign - dist/beacon_macos_native
+          file dist/beacon_macos_arm64
+          otool -hv dist/beacon_macos_arm64
+
+      - name: Sign executable
+        run: |
+          codesign --force --sign - dist/beacon_macos_arm64
 
       - name: Launch and capture diagnostics
-        continue-on-error: true
         run: |
           mkdir -p results
 
-          ./dist/beacon_macos_native > results/app.log 2>&1 &
+          ./dist/beacon_macos_arm64 > results/app.log 2>&1 &
           APP_PID=$!
 
           sleep 5
@@ -101,10 +73,9 @@ jobs:
           else
             echo "Application exited early."
             wait "$APP_PID" || true
-            echo "Exit status: $?"
           fi
 
-          echo "=== Application log ==="
+          echo "=== Runtime log ==="
           cat results/app.log
 
       - name: Upload results
@@ -113,9 +84,8 @@ jobs:
         with:
           name: native-macos-arm64-results
           path: |
-            dist/beacon_macos_native
+            dist/beacon_macos_arm64
             results/
-            build/libraylib_native.a
           if-no-files-found: warn
 
   native-amd64:
@@ -134,71 +104,43 @@ jobs:
           clang --version
           xcodebuild -version
 
-          test "$(uname -m)" = "x86_64"
-
-      - name: Install dependencies
+      - name: Install Nim
         run: |
           brew install nim
-
           nim --version
           nimble --version
 
+      - name: Install naylib
+        run: |
           nimble install -y naylib@26.08.0
 
-      - name: Build native raylib
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          NAYLIB_ROOT="$(nimble path naylib | tail -n 1)"
-          RAYLIB_DIR="${NAYLIB_ROOT}/raylib"
-
-          echo "raylib source: ${RAYLIB_DIR}"
-
-          test -f "${RAYLIB_DIR}/rcore.c"
-          mkdir -p build/raylib
-
-          for f in rcore rshapes rtextures rtext rmodels raudio rglfw; do
-            echo "Compiling ${f}.c"
-
-            clang -O2 \
-              -DPLATFORM_DESKTOP \
-              -D_GLFW_COCOA \
-              -I"${RAYLIB_DIR}" \
-              -I"${RAYLIB_DIR}/external/glfw/include" \
-              -c "${RAYLIB_DIR}/${f}.c" \
-              -o "build/raylib/${f}.o"
-          done
-
-          ar rcs build/libraylib_native.a build/raylib/*.o
-
-      - name: Build Beacon Valley natively
+      - name: Build Beacon Valley
         run: |
           mkdir -p build dist
 
           nim c \
             -d:release \
             -d:danger \
-            -d:useExternalRaylib \
             --opt:size \
             --os:macosx \
             --cpu:amd64 \
-            --cc:clang \
-            --passC:-Wno-implicit-function-declaration \
-            --passL:"${PWD}/build/libraylib_native.a -framework Cocoa -framework IOKit -framework CoreVideo -framework OpenGL -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit" \
+            --passC:"-ffunction-sections -fdata-sections" \
             --nimcache:build/cache_native \
-            -o:dist/beacon_macos_native \
+            -o:dist/beacon_macos_amd64 \
             main.nim
 
-          chmod +x dist/beacon_macos_native
-          codesign --force --sign - dist/beacon_macos_native
+          file dist/beacon_macos_amd64
+          otool -hv dist/beacon_macos_amd64
+
+      - name: Sign executable
+        run: |
+          codesign --force --sign - dist/beacon_macos_amd64
 
       - name: Launch and capture diagnostics
-        continue-on-error: true
         run: |
           mkdir -p results
 
-          ./dist/beacon_macos_native > results/app.log 2>&1 &
+          ./dist/beacon_macos_amd64 > results/app.log 2>&1 &
           APP_PID=$!
 
           sleep 5
@@ -211,10 +153,9 @@ jobs:
           else
             echo "Application exited early."
             wait "$APP_PID" || true
-            echo "Exit status: $?"
           fi
 
-          echo "=== Application log ==="
+          echo "=== Runtime log ==="
           cat results/app.log
 
       - name: Upload results
@@ -223,7 +164,6 @@ jobs:
         with:
           name: native-macos-amd64-results
           path: |
-            dist/beacon_macos_native
+            dist/beacon_macos_amd64
             results/
-            build/libraylib_native.a
           if-no-files-found: warn
