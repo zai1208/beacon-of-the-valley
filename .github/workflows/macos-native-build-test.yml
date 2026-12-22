@@ -92,6 +92,62 @@ jobs:
 
           /tmp/gltest
 
+
+      - name: Test OpenGL 3.2 core context
+        run: |
+          cat > /tmp/gltest_core.m <<'EOF'
+          #import <Cocoa/Cocoa.h>
+          #import <OpenGL/OpenGL.h>
+          #import <OpenGL/gl.h>
+
+          int main(void) {
+              @autoreleasepool {
+                  NSOpenGLPixelFormatAttribute attrs[] = {
+                      NSOpenGLPFAOpenGLProfile,
+                      NSOpenGLProfileVersion3_2Core,
+                      NSOpenGLPFAColorSize, 24,
+                      NSOpenGLPFADepthSize, 24,
+                      NSOpenGLPFADoubleBuffer,
+                      0
+                  };
+
+                  NSOpenGLPixelFormat *format =
+                      [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
+
+                  if (!format) {
+                      puts("FAILED: No suitable 3.2 Core pixel format");
+                      return 1;
+                  }
+
+                  puts("SUCCESS: 3.2 Core pixel format available");
+
+                  NSOpenGLContext *context =
+                      [[NSOpenGLContext alloc] initWithFormat:format
+                                               shareContext:nil];
+
+                  if (!context) {
+                      puts("FAILED: Cannot create 3.2 Core context");
+                      return 2;
+                  }
+
+                  [context makeCurrentContext];
+
+                  const GLubyte *version = glGetString(GL_VERSION);
+
+                  if (version) {
+                      printf("OpenGL version: %s\n", version);
+                  } else {
+                      puts("FAILED: Cannot query OpenGL version");
+                      return 3;
+                  }
+              }
+          }
+          EOF
+
+          clang -framework Cocoa -framework OpenGL \
+            /tmp/gltest_core.m -o /tmp/gltest_core
+
+          /tmp/gltest_core
       - name: Build Beacon Valley
         run: |
           mkdir -p build dist
