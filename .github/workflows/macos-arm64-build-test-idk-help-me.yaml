@@ -36,7 +36,7 @@ jobs:
           echo "ANGLE_LIB_DIR=${ANGLE_LIB_DIR}" >> $GITHUB_ENV
 
           # Clone Raylib 5.5 (fixed full GitHub URL!)
-          git clone --depth 1 --branch 5.5 https://github.com raylib_src
+          git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git raylib_src
 
           # Set up Khronos headers from Raylib's external directory
           mkdir -p khronos_inc
