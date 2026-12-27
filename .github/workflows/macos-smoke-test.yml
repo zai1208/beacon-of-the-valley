@@ -32,33 +32,39 @@ jobs:
           system_profiler SPDisplaysDataType || true
           launchctl list | head
 
+      - name: Install Mesa (llvmpipe) for OpenGL 3.3 software rendering
+        run: |
+          brew install mesa
+
       - name: Launch app and capture screenshot
         run: |
           cd test_run
-          # Start the game in the background and capture stdout/stderr
+          MESA_PREFIX=$(brew --prefix mesa)
+
+          # Point macOS dynamic linker to Mesa's libGL (supports OpenGL 3.3 / GLSL 330)
+          export DYLD_LIBRARY_PATH="${MESA_PREFIX}/lib:${DYLD_LIBRARY_PATH:-}"
           export LIBGL_ALWAYS_SOFTWARE=1
+          export MESA_GL_VERSION_OVERRIDE=3.3
+          export MESA_GLSL_VERSION_OVERRIDE=330
+
           ./beacon_macos_arm64 > app.log 2>&1 &
           APP_PID=$!
 
-          # Wait 4 seconds for Raylib/GLFW to open the window and render frames
           sleep 4
 
-          # Verify the process didn't crash immediately
           if ! kill -0 $APP_PID 2>/dev/null; then
             echo "ERROR: beacon_macos_arm64 exited early!"
             cat app.log
             exit 1
           fi
 
-          # Capture the full macOS desktop (including your Raylib window)
           screencapture -x ../screenshot.png
-
-          # Cleanly stop the app
           kill -TERM $APP_PID || true
           wait $APP_PID || true
 
           echo "=== Runtime Log ==="
           cat app.log
+
 
       - name: Upload screenshot and log
         if: always()
