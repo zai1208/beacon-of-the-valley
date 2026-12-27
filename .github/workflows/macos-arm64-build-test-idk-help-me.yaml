@@ -5,7 +5,7 @@ on:
 
 jobs:
   smoke-test:
-    runs-on: macos-26
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -20,30 +20,35 @@ jobs:
           # Search preinstalled SDKs & browsers for standalone arm64 libEGL.dylib
           ANGLE_LIB_DIR=$(find /Users/runner/Library/Android/sdk /Applications -name "libEGL.dylib" 2>/dev/null | xargs -I{} dirname {} | head -n 1)
 
-          # Fallback: download Google's official prebuilt Chromium ANGLE / SwiftShader if needed
+          # Verify the found libEGL.dylib actually supports arm64 (Android SDK copy is often x86_64-only)
+          if [ -n "${ANGLE_LIB_DIR}" ] && ! lipo -archs "${ANGLE_LIB_DIR}/libEGL.dylib" 2>/dev/null | grep -q arm64; then
+            echo "Found libEGL.dylib at ${ANGLE_LIB_DIR} does not contain arm64 slice; falling back..."
+            ANGLE_LIB_DIR=""
+          fi
+
+          # Fallback: download Microsoft Edge (universal arm64+x86_64 Chromium ANGLE / SwiftShader)
           if [ -z "${ANGLE_LIB_DIR}" ]; then
             brew install --cask microsoft-edge
             ANGLE_LIB_DIR=$(find "/Applications/Microsoft Edge.app" -name "libEGL.dylib" -exec dirname {} \; | head -n 1)
           fi
 
           if [ -z "${ANGLE_LIB_DIR}" ]; then
-            echo "ERROR: Could not find libEGL.dylib anywhere on runner"
+            echo "ERROR: Could not find arm64 libEGL.dylib anywhere on runner"
             exit 1
           fi
 
-          echo "Found EGL/GLES libs at: ${ANGLE_LIB_DIR}"
+          echo "Found arm64 EGL/GLES libs at: ${ANGLE_LIB_DIR}"
           ls -la "${ANGLE_LIB_DIR}"
           echo "ANGLE_LIB_DIR=${ANGLE_LIB_DIR}" >> $GITHUB_ENV
 
           # Clone Raylib 5.5
-          git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git raylib_src
+          git clone --depth 1 --branch 5.5 https://github.com raylib_src
           NAYLIB_RAYLIB="raylib_src/src"
 
           # Grab ONLY the Khronos EGL/GLES3 headers (do NOT include the NDK's Linux stdlib.h!)
           NDK_INC=$(find /Users/runner/Library/Android/sdk/ndk -path "*/sysroot/usr/include" | head -n 1)
           mkdir -p khronos_inc
           cp -R "${NDK_INC}/EGL" "${NDK_INC}/GLES2" "${NDK_INC}/GLES3" "${NDK_INC}/KHR" khronos_inc/
-
 
           mkdir -p obj_ci
           for f in rcore rshapes rtextures rtext rmodels raudio rglfw; do
@@ -56,7 +61,7 @@ jobs:
               -DGRAPHICS_API_OPENGL_ES3 \
               -I"${NAYLIB_RAYLIB}" \
               -I"${NAYLIB_RAYLIB}/external/glfw/include" \
-              -I"${NDK_INC}" \
+              -Ikhronos_inc \
               -c "${NAYLIB_RAYLIB}/${f}.c" -o "obj_ci/${f}.o"
           done
           ar rcs libraylib_ci.a obj_ci/*.o
