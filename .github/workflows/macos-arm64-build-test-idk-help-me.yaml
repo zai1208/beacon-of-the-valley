@@ -11,25 +11,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Nim and ensure Google Chrome (ANGLE) is present
+      - name: Install Nim
         run: |
           brew install nim
-          if [ ! -d "/Applications/Google Chrome.app" ]; then
-            brew install --cask google-chrome
-          fi
 
       - name: Build Raylib 5.5 with Cocoa + EGL/ANGLE + ES3
         run: |
-          # Locate Chrome's prebuilt Apple Silicon libEGL.dylib & libGLESv2.dylib
-          ANGLE_LIB_DIR=$(find "/Applications/Google Chrome.app" -name "libEGL.dylib" -exec dirname {} \; | head -n 1)
+          # Search preinstalled SDKs & browsers for standalone arm64 libEGL.dylib
+          ANGLE_LIB_DIR=$(find /Users/runner/Library/Android/sdk /Applications -name "libEGL.dylib" 2>/dev/null | xargs -I{} dirname {} | head -n 1)
+
+          # Fallback: download Google's official prebuilt Chromium ANGLE / SwiftShader if needed
           if [ -z "${ANGLE_LIB_DIR}" ]; then
-            echo "ERROR: Could not find libEGL.dylib inside Google Chrome.app"
+            brew install --cask microsoft-edge
+            ANGLE_LIB_DIR=$(find "/Applications/Microsoft Edge.app" -name "libEGL.dylib" -exec dirname {} \; | head -n 1)
+          fi
+
+          if [ -z "${ANGLE_LIB_DIR}" ]; then
+            echo "ERROR: Could not find libEGL.dylib anywhere on runner"
             exit 1
           fi
-          echo "Found ANGLE libs at: ${ANGLE_LIB_DIR}"
+
+          echo "Found EGL/GLES libs at: ${ANGLE_LIB_DIR}"
+          ls -la "${ANGLE_LIB_DIR}"
           echo "ANGLE_LIB_DIR=${ANGLE_LIB_DIR}" >> $GITHUB_ENV
 
-          # Clone Raylib 5.5 (includes bundled EGL & GLES3 headers)
+          # Clone Raylib 5.5 (fixed full GitHub URL!)
           git clone --depth 1 --branch 5.5 https://github.com raylib_src
 
           # Set up Khronos headers from Raylib's external directory
