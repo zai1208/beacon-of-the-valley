@@ -35,8 +35,9 @@ jobs:
           ls -la "${ANGLE_LIB_DIR}"
           echo "ANGLE_LIB_DIR=${ANGLE_LIB_DIR}" >> $GITHUB_ENV
 
-          # Clone Raylib 5.5 (fixed full GitHub URL!)
+          # Clone Raylib 5.5
           git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git raylib_src
+          NAYLIB_RAYLIB="raylib_src/src"
 
           # Grab official Khronos EGL/GLES3 headers from the preinstalled Android NDK
           NDK_INC=$(find /Users/runner/Library/Android/sdk/ndk -path "*/sysroot/usr/include" | head -n 1)
@@ -44,7 +45,11 @@ jobs:
 
           mkdir -p obj_ci
           for f in rcore rshapes rtextures rtext rmodels raudio rglfw; do
-            clang -Os -fno-objc-arc \
+            EXTRA_LANG=""
+            if [ "${f}" = "rglfw" ]; then
+              EXTRA_LANG="-x objective-c"
+            fi
+            clang -Os -fno-objc-arc ${EXTRA_LANG} \
               -DPLATFORM_DESKTOP -D_GLFW_COCOA -D_GLFW_EGL \
               -DGRAPHICS_API_OPENGL_ES3 \
               -I"${NAYLIB_RAYLIB}" \
@@ -53,7 +58,6 @@ jobs:
               -c "${NAYLIB_RAYLIB}/${f}.c" -o "obj_ci/${f}.o"
           done
           ar rcs libraylib_ci.a obj_ci/*.o
-
 
       - name: Compile Beacon Valley against ANGLE
         run: |
