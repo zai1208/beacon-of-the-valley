@@ -39,9 +39,11 @@ jobs:
           git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git raylib_src
           NAYLIB_RAYLIB="raylib_src/src"
 
-          # Grab official Khronos EGL/GLES3 headers from the preinstalled Android NDK
+          # Grab ONLY the Khronos EGL/GLES3 headers (do NOT include the NDK's Linux stdlib.h!)
           NDK_INC=$(find /Users/runner/Library/Android/sdk/ndk -path "*/sysroot/usr/include" | head -n 1)
-          echo "Using Khronos headers at: ${NDK_INC}"
+          mkdir -p khronos_inc
+          cp -R "${NDK_INC}/EGL" "${NDK_INC}/GLES2" "${NDK_INC}/GLES3" "${NDK_INC}/KHR" khronos_inc/
+
 
           mkdir -p obj_ci
           for f in rcore rshapes rtextures rtext rmodels raudio rglfw; do
