@@ -1,0 +1,62 @@
+name: macOS GUI Smoke Test (Rendered)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nim and ANGLE (CPU OpenGL ES 3.0)
+        run: |
+          brew install nim angle
+
+      - name: Build Raylib with EGL/ANGLE + ES3
+        run: |
+          ANGLE_PREFIX=$(brew --prefix angle)
+          # Clone raylib 5.5 matching naylib
+          git clone --depth 1 --branch 5.5 https://github.com raylib_src
+          mkdir -p obj_ci
+          for f in rcore rshapes rtextures rtext rmodels raudio rglfw; do
+            clang -Os -DPLATFORM_DESKTOP -D_GLFW_COCOA -D_GLFW_EGL \
+              -DGRAPHICS_API_OPENGL_ES3 \
+              -Iraylib_src/src -Iraylib_src/src/external/glfw/include \
+              -I"${ANGLE_PREFIX}/include" \
+              -c "raylib_src/src/${f}.c" -o "obj_ci/${f}.o"
+          done
+          ar rcs libraylib_ci.a obj_ci/*.o
+
+      - name: Compile Beacon Valley against ANGLE
+        run: |
+          ANGLE_PREFIX=$(brew --prefix angle)
+          nimble install -y naylib
+          nim c -d:release -d:useExternalRaylib \
+            --passL:"libraylib_ci.a -L${ANGLE_PREFIX}/lib -lEGL -lGLESv2 -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox" \
+            -o:beacon_ci main.nim
+
+      - name: Run with SwiftShader and capture screenshot
+        run: |
+          ANGLE_PREFIX=$(brew --prefix angle)
+          export DYLD_LIBRARY_PATH="${ANGLE_PREFIX}/lib"
+          export ANGLE_DEFAULT_PLATFORM=swiftshader
+
+          ./beacon_ci > app.log 2>&1 &
+          APP_PID=$!
+          sleep 5
+
+          screencapture -x screenshot.png
+          kill -TERM $APP_PID || true
+          cat app.log
+
+      - name: Upload rendered screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-rendered-screenshot
+          path: |
+            screenshot.png
+            app.log
