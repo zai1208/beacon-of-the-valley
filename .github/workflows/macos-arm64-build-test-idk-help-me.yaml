@@ -11,48 +11,78 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Nim and ANGLE (CPU OpenGL ES 3.0)
+      - name: Install Nim and ensure Google Chrome (ANGLE) is present
         run: |
-          brew install nim angle
+          brew install nim
+          if [ ! -d "/Applications/Google Chrome.app" ]; then
+            brew install --cask google-chrome
+          fi
 
-      - name: Build Raylib with EGL/ANGLE + ES3
+      - name: Build Raylib 5.5 with Cocoa + EGL/ANGLE + ES3
         run: |
-          ANGLE_PREFIX=$(brew --prefix angle)
-          # Clone raylib 5.5 matching naylib
+          # Locate Chrome's prebuilt Apple Silicon libEGL.dylib & libGLESv2.dylib
+          ANGLE_LIB_DIR=$(find "/Applications/Google Chrome.app" -name "libEGL.dylib" -exec dirname {} \; | head -n 1)
+          if [ -z "${ANGLE_LIB_DIR}" ]; then
+            echo "ERROR: Could not find libEGL.dylib inside Google Chrome.app"
+            exit 1
+          fi
+          echo "Found ANGLE libs at: ${ANGLE_LIB_DIR}"
+          echo "ANGLE_LIB_DIR=${ANGLE_LIB_DIR}" >> $GITHUB_ENV
+
+          # Clone Raylib 5.5 (includes bundled EGL & GLES3 headers)
           git clone --depth 1 --branch 5.5 https://github.com raylib_src
+
+          # Set up Khronos headers from Raylib's external directory
+          mkdir -p khronos_inc
+          cp -r raylib_src/src/external/glfw/deps/mingw/* khronos_inc/ 2>/dev/null || true
+          find raylib_src/src/external -type d \( -name "EGL" -o -name "GLES3" -o -name "GLES2" -o -name "KHR" \) -exec cp -r {} khronos_inc/ \;
+
           mkdir -p obj_ci
           for f in rcore rshapes rtextures rtext rmodels raudio rglfw; do
-            clang -Os -DPLATFORM_DESKTOP -D_GLFW_COCOA -D_GLFW_EGL \
+            clang -Os -fno-objc-arc \
+              -DPLATFORM_DESKTOP -D_GLFW_COCOA -D_GLFW_EGL \
               -DGRAPHICS_API_OPENGL_ES3 \
-              -Iraylib_src/src -Iraylib_src/src/external/glfw/include \
-              -I"${ANGLE_PREFIX}/include" \
+              -Iraylib_src/src \
+              -Iraylib_src/src/external/glfw/include \
+              -Ikhronos_inc \
               -c "raylib_src/src/${f}.c" -o "obj_ci/${f}.o"
           done
           ar rcs libraylib_ci.a obj_ci/*.o
 
       - name: Compile Beacon Valley against ANGLE
         run: |
-          ANGLE_PREFIX=$(brew --prefix angle)
+          nimble refresh -y
           nimble install -y naylib
-          nim c -d:release -d:useExternalRaylib \
-            --passL:"libraylib_ci.a -L${ANGLE_PREFIX}/lib -lEGL -lGLESv2 -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox" \
+
+          nim c -d:release -d:useExternalRaylib -d:GraphicsApiOpenGlEs3 \
+            --passL:"libraylib_ci.a -L\"${ANGLE_LIB_DIR}\" -Wl,-rpath,\"${ANGLE_LIB_DIR}\" -lEGL -lGLESv2 -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox" \
             -o:beacon_ci main.nim
 
       - name: Run with SwiftShader and capture screenshot
         run: |
-          ANGLE_PREFIX=$(brew --prefix angle)
-          export DYLD_LIBRARY_PATH="${ANGLE_PREFIX}/lib"
+          export DYLD_LIBRARY_PATH="${ANGLE_LIB_DIR}:${DYLD_LIBRARY_PATH:-}"
           export ANGLE_DEFAULT_PLATFORM=swiftshader
 
           ./beacon_ci > app.log 2>&1 &
           APP_PID=$!
+
+          # Wait 5 seconds for SwiftShader to compile shaders and render frames
           sleep 5
+
+          if ! kill -0 $APP_PID 2>/dev/null; then
+            echo "ERROR: beacon_ci exited early!"
+            cat app.log
+            exit 1
+          fi
 
           screencapture -x screenshot.png
           kill -TERM $APP_PID || true
+          wait $APP_PID || true
+
+          echo "=== Runtime Log ==="
           cat app.log
 
-      - name: Upload rendered screenshot
+      - name: Upload rendered screenshot and log
         if: always()
         uses: actions/upload-artifact@v4
         with:
