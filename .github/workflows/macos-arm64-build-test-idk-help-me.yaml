@@ -71,8 +71,9 @@ jobs:
           nimble refresh -y
           nimble install -y naylib
 
-          nim c -d:release -d:useExternalRaylib -d:GraphicsApiOpenGlEs3 \
-            --passL:"libraylib_ci.a -L\"${ANGLE_LIB_DIR}\" -Wl,-rpath,\"${ANGLE_LIB_DIR}\" -lEGL -lGLESv2 -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox" \
+          nim c -d:release -d:GraphicsApiOpenGlEs3 \
+            --passC:"-Ikhronos_inc -D_GLFW_EGL" \
+            --passL:"-L\"${ANGLE_LIB_DIR}\" -Wl,-rpath,\"${ANGLE_LIB_DIR}\" -lEGL -lGLESv2 -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox" \
             -o:beacon_ci main.nim
 
       - name: Run with SwiftShader and capture screenshot
